@@ -1,0 +1,27 @@
+{
+  "files_reviewed": 1,
+  "total_findings": 0,
+  "total_tokens": 3483,
+  "total_cost": 0.000508,
+  "severity_counts": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0
+  },
+  "category_counts": {},
+  "results": [
+    {
+      "file_path": "C:\\Users\\ZhuanZ\\Documents\\New project\\ai-code-reviewer\\ai_review\\__init__.py",
+      "summary": "🐛 Bug 检测: 该代码仅包含模块文档字符串和版本号定义，没有逻辑错误、边界情况或正确性问题。 | 🔒 安全审查: 该文件仅包含模块版本信息，没有用户输入、数据处理或敏感操作，不存在安全漏洞。 | 🎨 代码风格: 代码非常简洁，没有发现风格或结构问题。 | ⚡ 性能分析: 该代码仅包含模块文档字符串和版本号定义，没有可执行的逻辑或循环、查询等操作，不存在任何性能问题。",
+      "token_usage": 3483,
+      "dimension_details": {
+        "bugs": "该代码仅包含模块文档字符串和版本号定义，没有逻辑错误、边界情况或正确性问题。",
+        "security": "该文件仅包含模块版本信息，没有用户输入、数据处理或敏感操作，不存在安全漏洞。",
+        "style": "代码非常简洁，没有发现风格或结构问题。",
+        "performance": "该代码仅包含模块文档字符串和版本号定义，没有可执行的逻辑或循环、查询等操作，不存在任何性能问题。"
+      },
+      "findings": []
+    }
+  ]
+}

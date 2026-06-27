@@ -1,0 +1,23 @@
+# AI Code Reviewer — 默认配置文件
+# 放在项目根目录或 ~/.ai-review.toml
+
+[tool.ai-review]
+# 审查维度（可关闭不需要的）
+dimensions = ["bugs", "security", "style", "performance"]
+
+# 忽略的文件模式
+ignore_patterns = [
+    "*.pyc", "__pycache__", ".git", "node_modules", ".venv",
+    "*.min.js", "*.min.css", "package-lock.json", "*.lock",
+    "*.svg", "*.png", "*.jpg", "*.ico", "*.woff*",
+    "*.egg-info/*", "dist/*", "build/*",
+]
+
+# 单文件最大行数（超过会自动截断）
+max_file_lines = 3000
+
+# API 超时时间（秒）
+timeout = 120
+
+# 最大重试次数
+max_retries = 3
