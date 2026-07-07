@@ -1,7 +1,6 @@
-"""Core review engine: sends code to DeepSeek and parses structured findings.
+"""审查引擎：将代码发送给 DeepSeek，解析返回的结构化审查结果。
 
-Day 2: Four-dimension specialized prompts (bugs, security, style, performance).
-Each dimension uses its own Few-Shot system prompt for higher quality results.
+支持四维专用提示词（Bug、安全、风格、性能），每个维度使用独立的 Few-Shot 提示词。
 """
 
 from __future__ import annotations
@@ -20,58 +19,58 @@ from .prompts import DIMENSIONS, DIMENSION_LABELS
 
 @dataclass
 class Finding:
-    """A single review finding."""
-    severity: str          # critical | high | medium | low
-    category: str          # bug | security | style | performance
-    file_path: str         # which file
-    line: int | None       # line number (if identifiable)
-    title: str             # one-line summary
-    description: str       # detailed explanation
-    suggestion: str        # how to fix it
+    """单条审查发现。"""
+    severity: str          # 严重程度：critical | high | medium | low
+    category: str          # 类别：bug | security | style | performance
+    file_path: str         # 所属文件
+    line: int | None       # 行号（可能为空）
+    title: str             # 问题标题
+    description: str       # 问题详情
+    suggestion: str        # 修复建议
 
 
 @dataclass
 class ReviewResult:
-    """Complete review result for one file/chunk."""
+    """单个文件的完整审查结果。"""
     file_path: str
-    summary: str           # overall assessment (combined)
+    summary: str           # 综合评估（各维度合并）
     findings: list[Finding] = field(default_factory=list)
     token_usage: int = 0
     cost_estimate: float = 0.0
     dimension_details: dict[str, str] = field(default_factory=dict)
 
 
-# Day 1 fallback: general-purpose prompt (used when dimensions are disabled)
-GENERAL_SYSTEM_PROMPT = """You are an expert code reviewer. Analyze the provided code and identify:
-1. **Bugs**: Logic errors, edge cases, wrong assumptions, type errors
-2. **Security**: Vulnerabilities, unsafe practices, injection risks
-3. **Style**: Naming, structure, readability, PEP 8 / best practices
-4. **Performance**: Inefficiencies, unnecessary work, memory concerns
+# 通用提示词（当四维审查被禁用时作为后备方案）
+GENERAL_SYSTEM_PROMPT = """你是一位资深代码审查专家。请分析提供的代码，从以下四个方面找出问题：
+1. **Bug**：逻辑错误、边界情况、错误假设、类型错误
+2. **安全**：漏洞、不安全实践、注入风险
+3. **风格**：命名、结构、可读性、PEP 8 规范
+4. **性能**：低效、不必要的计算、内存问题
 
-For each finding, provide:
+每条发现包含：
 - severity: "critical" | "high" | "medium" | "low"
 - category: "bug" | "security" | "style" | "performance"
-- file_path: the file being reviewed
-- line: approximate line number (or null)
-- title: one-line summary
-- description: what's wrong and why
-- suggestion: concrete fix
+- file_path: 被审查的文件路径
+- line: 大致行号（不确定填 null）
+- title: 一句话概括（中文）
+- description: 问题描述和原因
+- suggestion: 具体修复方案
 
-If the code looks good, say so — don't invent problems.
+如果代码没有问题，就说没问题——不要编造问题。
 
-Respond as JSON:
+以 JSON 格式回复：
 {
-  "summary": "overall assessment in Chinese",
+  "summary": "整体评估，用中文，1-2 句话",
   "findings": [...]
 }
 """
 
 
 class Reviewer:
-    """Send code to LLM and parse review findings.
+    """审查器：将代码发送给 LLM，解析返回的审查结果。
 
-    Day 2: Supports multi-dimension review. Each dimension (bugs/security/
-    style/performance) uses its own specialized Few-Shot prompt.
+    支持多维度审查。每个维度（Bug/安全/风格/性能）
+    使用独立的 Few-Shot 专用提示词。
     """
 
     def __init__(self, config: ReviewConfig | None = None):
@@ -81,19 +80,19 @@ class Reviewer:
             base_url=self.config.base_url,
         )
 
-        # Pricing per 1M tokens (DeepSeek: ~$0.14 input, ~$0.28 output)
+        # DeepSeek 价格：输入约 $0.14/百万token，输出约 $0.28/百万token
         self.price_per_1m_input = 0.14
         self.price_per_1m_output = 0.28
 
-    # ── Day 2: Multi-dimension review ──
+    # ── 多维度审查 ──
 
     def review_file(self, file_info: FileInfo) -> ReviewResult:
-        """Review a single file across all enabled dimensions.
+        """审查单个文件，遍历所有启用的维度。
 
-        Each dimension (bugs/security/style/performance) is reviewed
-        independently with its own specialized prompt. Results are merged.
+        每个维度（Bug/安全/风格/性能）使用独立的专用提示词独立审查，
+        最后合并所有结果。
         """
-        # Determine which dimensions to use
+        # 确定要使用哪些维度
         dims = [
             d for d in self.config.dimensions
             if d in DIMENSIONS
@@ -102,6 +101,7 @@ class Reviewer:
         if not dims:
             return self._review_single(file_info, GENERAL_SYSTEM_PROMPT,
                                        file_info.content)
+
 
         all_findings: list[Finding] = []
         total_tokens = 0
@@ -131,7 +131,7 @@ class Reviewer:
                 print(f"({len(result.findings)} 发现, "
                       f"{result.token_usage} tokens)")
 
-        # Build combined summary
+        # 合并各维度的摘要
         summary_parts = []
         for dim in dims:
             if dim in dimension_summaries:
@@ -155,7 +155,7 @@ class Reviewer:
         user_prompt: str,
         category: str | None = None,
     ) -> ReviewResult:
-        """Execute a single API call for one dimension."""
+        """执行单次 API 调用，审查一个维度。"""
         start_time = time.time()
 
         messages = [
@@ -178,7 +178,7 @@ class Reviewer:
                         file_path=file_info.path,
                         summary=f"审查失败: {e}",
                     )
-                wait = min(2 ** attempt, 30)  # cap at 30s
+                wait = min(2 ** attempt, 30)  # 最多等待 30 秒
                 if self.config.verbose:
                     print(f"\n      重试 {attempt + 1}/{self.config.max_retries}，"
                           f"等待 {wait}s...")
@@ -186,7 +186,7 @@ class Reviewer:
 
         content = response.choices[0].message.content or "{}"
 
-        # Parse JSON from response
+        # 从 AI 回复中解析 JSON
         try:
             data = json.loads(content)
         except json.JSONDecodeError:
@@ -197,9 +197,15 @@ class Reviewer:
 
         findings = []
         for f in raw_findings:
+            # 如果指定了审查维度，强制使用该维度作为类别
+            # 防止 AI 在风格审查中返回 Bug 类别的发现
+            if category:
+                final_category = category
+            else:
+                final_category = f.get("category", "style")
             findings.append(Finding(
                 severity=f.get("severity", "medium"),
-                category=category or f.get("category", "style"),
+                category=final_category,
                 file_path=f.get("file_path", file_info.path),
                 line=f.get("line"),
                 title=f.get("title", ""),
@@ -207,7 +213,7 @@ class Reviewer:
                 suggestion=f.get("suggestion", ""),
             ))
 
-        # Token usage & cost
+        # Token 用量和费用计算
         usage = response.usage
         input_tokens = (
             usage.prompt_tokens if usage and hasattr(usage, 'prompt_tokens') else 0
@@ -233,10 +239,10 @@ class Reviewer:
             cost_estimate=cost,
         )
 
-    # ── Batch review ──
+    # ── 批量审查 ──
 
     def review_all(self, files: list[FileInfo]) -> list[ReviewResult]:
-        """Review multiple files and return results."""
+        """批量审查多个文件，返回所有结果。"""
         results: list[ReviewResult] = []
         total = len(files)
 
@@ -256,11 +262,11 @@ class Reviewer:
 
         return results
 
-    # ── JSON parsing helpers ──
+    # ── JSON 解析辅助 ──
 
     @staticmethod
     def _extract_json(text: str) -> dict[str, Any]:
-        """Try to extract JSON from markdown code blocks or raw text."""
+        """从 markdown 代码块或原始文本中提取 JSON。"""
         try:
             if "```json" in text:
                 start = text.index("```json") + 7
@@ -268,7 +274,7 @@ class Reviewer:
                     end = text.index("```", start)
                     text = text[start:end]
                 except ValueError:
-                    text = text[start:]  # no closing ```, take rest
+                    text = text[start:]  # 没有闭合的 ```，取后面全部
             elif "```" in text:
                 start = text.index("```") + 3
                 try:

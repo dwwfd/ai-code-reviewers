@@ -1,3 +1,4 @@
+README.md
 pyproject.toml
 ai_code_reviewer.egg-info/PKG-INFO
 ai_code_reviewer.egg-info/SOURCES.txt
@@ -6,9 +7,15 @@ ai_code_reviewer.egg-info/entry_points.txt
 ai_code_reviewer.egg-info/requires.txt
 ai_code_reviewer.egg-info/top_level.txt
 ai_review/__init__.py
+ai_review/chunker.py
 ai_review/cli.py
 ai_review/config.py
 ai_review/git_reader.py
 ai_review/reporter.py
 ai_review/reviewer.py
+ai_review/streaming.py
 ai_review/prompts/__init__.py
+ai_review/prompts/bugs.py
+ai_review/prompts/performance.py
+ai_review/prompts/security.py
+ai_review/prompts/style.py

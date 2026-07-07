@@ -95,7 +95,7 @@ def print_terminal(results: list[ReviewResult]) -> None:
 
     # ── Summary Panel ──
     summary_lines = [
-        f"Files reviewed: {len(results)}",
+        f"审查文件数: {len(results)}",
         f"Issues found:  {len(all_findings)}",
         f"  Critical: {severity_counts['critical']}  "
         f"High: {severity_counts['high']}  "
